@@ -23,7 +23,7 @@
       const m = l.match(/^(\s*)(?:\*\*)?(\d+)([.)])(\s|\*\*)/);
       if (!m) {
         if (!l.trim()) { blank += 1; if (blank >= 2) n = 0; }
-        else { blank = 0; if (/^\s*#{1,4}\s/.test(l)) n = 0; }
+        else { blank = 0; if (/^\s*#{1,4}\s/.test(l) || /^[^\s\d*#-]/.test(l)) n = 0; }
         return l;
       }
       blank = 0;
@@ -53,8 +53,10 @@
       if ((m = line.match(/^\u0000(\d+)\u0000$/))) { flush(); endList(); out.push(blocks[+m[1]]); continue; }
       if ((m = line.match(/^(#{1,4})\s+(.*)$/))) { flush(); endList(); out.push('<h' + (m[1].length + 2) + '>' + inline(m[2]) + '</h' + (m[1].length + 2) + '>'); continue; }
       if ((m = line.match(/^\s*([-*•])\s+(.*)$/))) { flush(); if (list !== 'ul') { endList(); out.push('<ul>'); list = 'ul'; } out.push('<li>' + inline(m[2]) + '</li>'); continue; }
-      if ((m = line.match(/^\s*(\d+)[.)]\s+(.*)$/))) { flush(); if (list !== 'ol') { endList(); out.push('<ol>'); list = 'ol'; } out.push('<li>' + inline(m[2]) + '</li>'); continue; }
-      if (!line.trim()) { flush(); endList(); continue; }
+      if ((m = line.match(/^\s*(\d+)[.)]\s+(.*)$/))) { flush(); if (list !== 'ol') { endList(); out.push(+m[1] > 1 ? '<ol start="' + (+m[1]) + '">' : '<ol>'); list = 'ol'; } out.push('<li>' + inline(m[2]) + '</li>'); continue; }
+      if (/^\s*(-{3,}|\*{3,}|_{3,})\s*$/.test(line)) { flush(); endList(); out.push('<hr>'); continue; }
+      // A blank line inside a list keeps it open so "loose" numbered lists keep counting 1, 2, 3.
+      if (!line.trim()) { flush(); continue; }
       endList(); para.push(line);
     }
     flush(); endList();
